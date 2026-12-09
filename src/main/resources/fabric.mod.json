@@ -29,11 +29,11 @@
   "mixins": [
   ],
   "depends": {
-    "fabricloader": ">=0.19.2",
+    "fabricloader": ">=0.20.1",
     "fabric-api": "*",
-    "minecraft": "~26.3",
+    "minecraft": "~26.4",
     "java": ">=25",
-    "techreborn": ">=6.2.0"
+    "techreborn": ">=6.3.0"
   },
   "suggests": {
     "another-mod": "*"

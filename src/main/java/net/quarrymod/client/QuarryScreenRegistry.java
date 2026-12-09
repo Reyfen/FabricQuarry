@@ -2,7 +2,8 @@ package net.quarrymod.client;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.core.Registry;
 
 @Environment(EnvType.CLIENT)
 public class QuarryScreenRegistry {
@@ -12,6 +13,6 @@ public class QuarryScreenRegistry {
     }
 
     public static void init() {
-        MenuScreens.register(GuiType.QUARRY.getType(), GuiType.QUARRY.getGuiFactory());
+        Registry.register(BuiltInClientRegistries.MENU_SCREEN, GuiType.QUARRY.getIdentifier(), GuiType.QUARRY.getGuiFactory());
     }
 }

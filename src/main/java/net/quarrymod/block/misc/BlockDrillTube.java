@@ -3,7 +3,7 @@ package net.quarrymod.block.misc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
@@ -19,7 +19,7 @@ public class BlockDrillTube extends Block {
             BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_BLACK)
                     .strength(2.0F, 3.0F)
-                    .sound(SoundType.METAL)
+                    .sound(BlockSoundSets.METAL)
                     .setId(RegistryManager.blockKey("drill_tube")));
     }
 

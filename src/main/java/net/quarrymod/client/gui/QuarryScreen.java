@@ -8,8 +8,9 @@ import net.quarrymod.packets.QuarryManagerServerPacket;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
@@ -41,13 +42,13 @@ public class QuarryScreen extends GuiBase<BuiltScreenHandler> {
         mineOresButton = addRenderableWidget(
             new GuiButtonExtended(leftPos + 29, topPos + 39, 54, 20, Component.translatable("gui.quarrymod.quarry.mine_ores"),
                 (Button buttonWidget) -> changeMineAll(true)));
-        mineAllButton.visible = false;
-        mineOresButton.visible = false;
+        mineAllButton.setVisible(false);
+        mineOresButton.setVisible(false);
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor drawContext, final int mouseX, final int mouseY, final float f) {
-        super.extractBackground(drawContext, mouseX, mouseY, f);
+    public void extractBackground(GuiGraphicsExtractor drawContext) {
+        super.extractBackground(drawContext);
         final Layer layer = Layer.BACKGROUND;
 
         drawSlot(drawContext, 8, 72, layer);
@@ -61,24 +62,26 @@ public class QuarryScreen extends GuiBase<BuiltScreenHandler> {
         drawSlot(drawContext, 139, 20, layer);
 
         // upgrades
-        drawContext.blit(RenderPipelines.GUI_TEXTURED, defaultTextureSheet, leftPos - 48, topPos + 24, 0, 0, 27, 46, 256, 256);
+        drawContext.blit(GuiPipeline.TEXTURED, defaultTextureSheet, leftPos - 48, topPos + 24, 0, 0, 27, 46, 256, 256);
 
         drawOutputSlotBar(drawContext, 54, 65, 5, layer);
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor drawContext, final int mouseX, final int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor drawContext) {
         final Layer layer = Layer.FOREGROUND;
+        final int mouseX = drawContext.mouseX();
+        final int mouseY = drawContext.mouseY();
         final DisplayState displayState = blockEntity.getDisplayState();
 
-        mineAllButton.visible = blockEntity.getMineAll() && QuarryMachineConfig.quarryAccessibleExcavationModes.get() >= 3;
-        mineOresButton.visible = !blockEntity.getMineAll() && QuarryMachineConfig.quarryAccessibleExcavationModes.get() >= 3;
+        mineAllButton.setVisible(blockEntity.getMineAll() && QuarryMachineConfig.quarryAccessibleExcavationModes.get() >= 3);
+        mineOresButton.setVisible(!blockEntity.getMineAll() && QuarryMachineConfig.quarryAccessibleExcavationModes.get() >= 3);
 
         if (displayState != DisplayState.Off && displayState != DisplayState.Mining) {
                 if (displayState == DisplayState.Error) {
-                drawContext.blit(RenderPipelines.GUI_TEXTURED, defaultTextureSheet, 86, 42, 28, 0, 15, 16, 256, 256);
+                drawContext.blit(GuiPipeline.TEXTURED, defaultTextureSheet, 86, 42, 28, 0, 15, 16, 256, 256);
             } else {
-                drawContext.blit(RenderPipelines.GUI_TEXTURED, defaultTextureSheet, 86, 42, 44, 0, 15, 15, 256, 256);
+                drawContext.blit(GuiPipeline.TEXTURED, defaultTextureSheet, 86, 42, 44, 0, 15, 15, 256, 256);
             }
         }
 
@@ -86,7 +89,7 @@ public class QuarryScreen extends GuiBase<BuiltScreenHandler> {
             builder.drawDefaultBackground(drawContext, 28, 25, 77, 6);
         }
 
-        super.extractLabels(drawContext, mouseX, mouseY);
+        super.extractLabels(drawContext);
 
         builder.drawProgressBar(drawContext, this, blockEntity.getProgressScaled(100), 100, 33, 65, mouseX, mouseY,
             GuiBuilder.ProgressDirection.UP, layer);
@@ -99,24 +102,28 @@ public class QuarryScreen extends GuiBase<BuiltScreenHandler> {
     }
 
     @Override
-    protected void extractTooltip(GuiGraphicsExtractor drawContext, int mouseX, int mouseY) {
+    public void extractRenderState(GuiGraphicsExtractor drawContext) {
+        super.extractRenderState(drawContext);
         final DisplayState displayState = blockEntity.getDisplayState();
+        final int mouseX = drawContext.mouseX();
+        final int mouseY = drawContext.mouseY();
+        final SlotWidget hoveredSlot = getHoveredSlot();
 
         if (isHovering(28, 18, 80, 19, mouseX, mouseY)
-            && this.hoveredSlot != null
-            && !this.hoveredSlot.hasItem()) {
+            && hoveredSlot != null
+            && !hoveredSlot.slot().hasItem()) {
             drawContext.setTooltipForNextFrame(Minecraft.getInstance().font, Component.translatable("gui.quarrymod.quarry.filler_blocks"), mouseX, mouseY);
         }
 
         if (isHovering(118, 18, 38, 19, mouseX, mouseY)
-            && this.hoveredSlot != null
-            && !this.hoveredSlot.hasItem()) {
+            && hoveredSlot != null
+            && !hoveredSlot.slot().hasItem()) {
             drawContext.setTooltipForNextFrame(Minecraft.getInstance().font, Component.translatable("gui.quarrymod.quarry.drill_tubes"), mouseX, mouseY);
         }
 
         if (isHovering(-42, 30, 19, 38, mouseX, mouseY)
-            && this.hoveredSlot != null
-            && !this.hoveredSlot.hasItem()) {
+            && hoveredSlot != null
+            && !hoveredSlot.slot().hasItem()) {
             drawContext.setTooltipForNextFrame(Minecraft.getInstance().font, Component.translatable("gui.quarrymod.quarry.drill_upgrades"), mouseX, mouseY);
         }
 
@@ -128,7 +135,5 @@ public class QuarryScreen extends GuiBase<BuiltScreenHandler> {
                     displayState.getFormatting()),
                 mouseX, mouseY);
         }
-
-        super.extractTooltip(drawContext, mouseX, mouseY);
     }
 }
