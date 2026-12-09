@@ -90,6 +90,19 @@ function New-MultipartBody([string]$Boundary, [string]$MetadataJson, [IO.FileInf
     return , $stream.ToArray()
 }
 
+function Get-JavaVersion([IO.FileInfo]$Jar) {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [IO.Compression.ZipFile]::OpenRead($Jar.FullName)
+    try {
+        $reader = New-Object IO.StreamReader($zip.GetEntry('fabric.mod.json').Open())
+        try { $json = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+    } finally {
+        $zip.Dispose()
+    }
+    if ("$($json.depends.java)" -notmatch '(\d+)') { Stop-Upload "No java dependency in $($Jar.Name)" }
+    return $Matches[1]
+}
+
 if (-not $Version) {
     $line = Select-String -Path (Join-Path $Root 'gradle.properties') -Pattern '^mod_version\s*=\s*(\S+)' | Select-Object -First 1
     $Version = $line.Matches[0].Groups[1].Value
@@ -142,6 +155,7 @@ if ($token) {
     $minecraft = @($versions | Where-Object { $minecraftTypes -contains $_.gameVersionTypeID })
     $fabric = $versions | Where-Object { $loaderTypes -contains $_.gameVersionTypeID -and $_.name -eq 'Fabric' } | Select-Object -First 1
     $environment = @($versions | Where-Object { $minecraftTypes -notcontains $_.gameVersionTypeID -and @('Client', 'Server') -contains $_.name })
+    $javaVersions = @($versions | Where-Object { $minecraftTypes -notcontains $_.gameVersionTypeID -and $_.name -match '^Java \d+$' })
     if (-not $fabric) { Stop-Upload 'Fabric loader version not found on CurseForge' }
     if ($environment.Count -lt 2) { Stop-Upload 'Client/Server environment versions not found on CurseForge' }
 }
@@ -150,18 +164,24 @@ Write-Host "Changelog:`n$changelog`n"
 foreach ($entry in $jars) {
     $display = "Quarry Reborn $($entry.Label) - $Version"
     $relative = $entry.Jar.FullName.Substring($Root.Length + 1)
+    $javaName = "Java $(Get-JavaVersion $entry.Jar)"
     if ($null -eq $minecraft) {
-        Write-Host "${display}: $relative (game versions resolved when a token is entered)"
+        Write-Host "${display}: $relative + $javaName (game versions resolved when a token is entered)"
         continue
     }
     $matched = @($minecraft | Where-Object { Test-LabelMatch $entry.Label $_.name } |
         Sort-Object { $parts = ConvertTo-VersionParts $_.name; ($parts | ForEach-Object { '{0:D5}' -f $_ }) -join '.' })
     if (-not $matched) { Stop-Upload "No CurseForge Minecraft version matches $($entry.Label)" }
+    if (-not $entry.Label.Contains('-') -and $matched.Count -gt 1) {
+        $display = "Quarry Reborn $($entry.Label).x - $Version"
+    }
+    $java = $javaVersions | Where-Object { $_.name -eq $javaName } | Select-Object -First 1
+    if (-not $java) { Stop-Upload "$javaName not found on CurseForge" }
     $names = ($matched | ForEach-Object { $_.name }) -join ', '
-    Write-Host "${display}: $relative -> Minecraft $names + Fabric + Client, Server"
+    Write-Host "${display}: $relative -> Minecraft $names + $javaName + Fabric + Client, Server"
     if ($DryRun) { continue }
 
-    $ids = [int[]](@($matched | ForEach-Object { $_.id }) + $fabric.id + @($environment | ForEach-Object { $_.id }))
+    $ids = [int[]](@($matched | ForEach-Object { $_.id }) + $java.id + $fabric.id + @($environment | ForEach-Object { $_.id }))
     $metadata = @{
         changelog     = $changelog
         changelogType = 'markdown'
